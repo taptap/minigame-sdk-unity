@@ -1167,6 +1167,64 @@ public partial class TapDebugBridge
     }
 
     /// <summary>
+    /// TapDB 自定义事件上报桥接
+    /// </summary>
+    public static void LogEvent(LogEventOption option)
+    {
+        if (option == null)
+        {
+            return;
+        }
+        var serializableParam = TapSDKApiUtil.CreateSerializableObject(option);
+        string messageData = JsonMapper.ToJson(new { type = "LogEvent", param = serializableParam });
+        NetworkServerModule.Instance.SendMessage(messageData, (clientId, response) =>
+        {
+            Debug.Log($"[测试] 收到LogEvent回复: {response.ToJson()}");
+            switch (response.status)
+            {
+                case "success":
+                    option.success?.Invoke(response.GetResult<TapDBResult>());
+                    break;
+                case "fail":
+                    option.fail?.Invoke(response.GetResult<TapDBResult>());
+                    break;
+                case "complete":
+                    option.complete?.Invoke(response.GetResult<TapDBResult>());
+                    break;
+            }
+        });
+    }
+
+    /// <summary>
+    /// TapDB 付费/充值事件上报桥接
+    /// </summary>
+    public static void LogPurchasedEvent(LogPurchasedEventOption option)
+    {
+        if (option == null)
+        {
+            return;
+        }
+        var serializableParam = TapSDKApiUtil.CreateSerializableObject(option);
+        string messageData = JsonMapper.ToJson(new { type = "LogPurchasedEvent", param = serializableParam });
+        NetworkServerModule.Instance.SendMessage(messageData, (clientId, response) =>
+        {
+            Debug.Log($"[测试] 收到LogPurchasedEvent回复: {response.ToJson()}");
+            switch (response.status)
+            {
+                case "success":
+                    option.success?.Invoke(response.GetResult<TapDBResult>());
+                    break;
+                case "fail":
+                    option.fail?.Invoke(response.GetResult<TapDBResult>());
+                    break;
+                case "complete":
+                    option.complete?.Invoke(response.GetResult<TapDBResult>());
+                    break;
+            }
+        });
+    }
+
+    /// <summary>
     /// 报告监控桥接
     /// </summary>
     public static void ReportMonitor(string name, double value)

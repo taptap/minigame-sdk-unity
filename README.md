@@ -232,6 +232,48 @@ Tap.OnShareMessage(_onShareMessage);
 Tap.OffShareMessage(_onShareMessage);
 ```
 
+### 4. TapDB 数据上报（logEvent / logPurchasedEvent）
+
+需要客户端小游戏基础库版本 >= `2.16.32`（建议在开发者中心「小游戏版本设置 -> 小游戏最低支持基础库版本」配置，确保旧客户端提示升级）。同时 `Tap.ReportEvent` 也会在 TapTap 小游戏环境中自动转发至 `tap.logEvent`。
+
+#### C#调用
+
+```csharp
+using System.Collections.Generic;
+using TapTapMiniGame;
+using UnityEngine;
+
+// 1. 自定义事件上报
+Tap.LogEvent(new LogEventOption
+{
+    name = "level_complete",
+    properties = new Dictionary<string, object>
+    {
+        { "level", 3 },
+        { "score", 1200 },
+        { "is_first", true }
+    },
+    success = res => Debug.Log($"[TapDB] logEvent ok: {res.errMsg}"),
+    fail = res => Debug.LogWarning($"[TapDB] logEvent fail: {res.errno} {res.errMsg}"),
+});
+
+// 2. 付费/充值事件上报
+Tap.LogPurchasedEvent(new LogPurchasedEventOption
+{
+    order_id = "order_20261209_001",
+    product = "月卡",
+    amount = 3000,
+    currency_type = "CNY",
+    payment = "TapTap",
+    properties = new Dictionary<string, object>
+    {
+        { "channel", "store" }
+    },
+    success = res => Debug.Log($"[TapDB] logPurchasedEvent ok: {res.errMsg}"),
+    fail = res => Debug.LogWarning($"[TapDB] logPurchasedEvent fail: {res.errno} {res.errMsg}"),
+});
+```
+
 ## 5. FAQ
 
 **1. `error CS0433: The type 'xxx' exists in both
