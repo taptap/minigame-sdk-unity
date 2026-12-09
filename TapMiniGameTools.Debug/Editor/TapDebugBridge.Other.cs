@@ -1237,12 +1237,18 @@ public partial class TapDebugBridge
                 });
                 break;
             case "fail":
-                onFail?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
+            {
+                var parsed = response.GetResult<TapDBResult>();
+                var failResult = new TapDBResult
                 {
-                    errno = 1001,
-                    errMsg = $"tap.{methodName}:fail"
-                });
+                    errno = parsed != null && parsed.errno != 0 ? parsed.errno : 1001,
+                    errMsg = parsed != null && !string.IsNullOrEmpty(parsed.errMsg)
+                        ? parsed.errMsg
+                        : $"tap.{methodName}:fail"
+                };
+                onFail?.Invoke(failResult);
                 break;
+            }
             case "complete":
                 onComplete?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
                 {

@@ -186,6 +186,7 @@ namespace TapTapMiniGame
         }
 
 #if UNITY_EDITOR
+        // Unity Editor 未开启 TAP_DEBUG_ENABLE 时同步回调不可用结果（真机运行层经 JS Bridge 异步回调）。
         private void InvokeEditorUnavailable(string callbackId, string methodName)
         {
             Debug.LogWarning($"[TapDB] tap.{methodName} is unavailable in Unity Editor.");

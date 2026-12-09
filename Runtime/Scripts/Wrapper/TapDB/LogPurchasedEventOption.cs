@@ -22,7 +22,7 @@ namespace TapTapMiniGame
         public string product = "";
 
         /// <summary>
-        /// 支付金额（必填，有限正数且不超过 100000000000，单位与 TapDB 付费事件口径一致，通常为分）。
+        /// 支付金额（必填，单位：分，有限正数且不超过 100000000000，例如 648 表示 6.48 元）。
         /// </summary>
         public double amount;
 

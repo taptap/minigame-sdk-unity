@@ -234,7 +234,9 @@ Tap.OffShareMessage(_onShareMessage);
 
 ### 4. TapDB 数据上报（logEvent / logPurchasedEvent）
 
-需要客户端小游戏基础库版本 >= `2.16.32`（建议在开发者中心「小游戏版本设置 -> 小游戏最低支持基础库版本」配置，确保旧客户端提示升级）。同时 `Tap.ReportEvent` 也会在 TapTap 小游戏环境中自动转发至 `tap.logEvent`。
+需要客户端小游戏基础库版本 >= `2.16.32`（建议在开发者中心「小游戏版本设置 -> 小游戏最低支持基础库版本」配置，确保旧客户端提示升级）。
+
+> **迁移说明**：在 TapTap 小游戏运行时（存在 `tap.logEvent` / `tj.logEvent`），已有的 `Tap.ReportEvent` / `WX.ReportEvent` 调用会自动转发至 `tap.logEvent`。从微信小游戏迁移过来的项目若保留原有 `ReportEvent` 埋点，也会一并上报至 TapDB（未在 TapDB 后台登记的事件不会展示，但仍会产生上报请求），可按需清理或改用 `Tap.LogEvent`。
 
 #### C#调用
 
@@ -257,7 +259,7 @@ Tap.LogEvent(new LogEventOption
     fail = res => Debug.LogWarning($"[TapDB] logEvent fail: {res.errno} {res.errMsg}"),
 });
 
-// 2. 付费/充值事件上报
+// 2. 付费/充值事件上报（amount 单位：分，例如 3000 表示 30.00 元）
 Tap.LogPurchasedEvent(new LogPurchasedEventOption
 {
     order_id = "order_20261209_001",
