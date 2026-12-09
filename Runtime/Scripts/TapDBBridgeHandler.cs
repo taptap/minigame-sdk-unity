@@ -222,7 +222,7 @@ namespace TapTapMiniGame
                         continue;
                     }
 
-                    if (TryConvertPropertyValue(kv.Value, out var converted))
+                    if (TryConvertPropertyValue(kv.Value, out var converted) && converted != null)
                     {
                         propsData[kv.Key] = converted;
                     }
@@ -235,7 +235,7 @@ namespace TapTapMiniGame
             }
         }
 
-        private static bool TryConvertPropertyValue(object value, out JsonData result)
+        private static bool TryConvertPropertyValue(object value, out JsonData? result)
         {
             switch (value)
             {
@@ -279,7 +279,7 @@ namespace TapTapMiniGame
                 case float f:
                     if (float.IsNaN(f) || float.IsInfinity(f))
                     {
-                        result = default!;
+                        result = null;
                         return false;
                     }
                     result = new JsonData((double)f);
@@ -287,7 +287,7 @@ namespace TapTapMiniGame
                 case double d:
                     if (double.IsNaN(d) || double.IsInfinity(d))
                     {
-                        result = default!;
+                        result = null;
                         return false;
                     }
                     result = new JsonData(d);
@@ -302,7 +302,7 @@ namespace TapTapMiniGame
                     result = new JsonData(dto.ToUnixTimeMilliseconds());
                     return true;
                 default:
-                    result = default!;
+                    result = null;
                     return false;
             }
         }

@@ -7,7 +7,7 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.22] - 2026-12-09
 ### Added
 1. 新增 TapDB 数据上报接口 `Tap.LogEvent` 与 `Tap.LogPurchasedEvent`（对接运行时 `tap.logEvent` / `tap.logPurchasedEvent`，需客户端小游戏基础库版本 `>= 2.16.32`）
 
