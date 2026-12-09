@@ -1175,9 +1175,16 @@ public partial class TapDebugBridge
         {
             return;
         }
-        var serializableParam = TapSDKApiUtil.CreateSerializableObject(option);
-        string messageData = JsonMapper.ToJson(new { type = "LogEvent", param = serializableParam });
-        NetworkServerModule.Instance.SendMessage(messageData, (clientId, response) =>
+        if (!TapDBPayloadBuilder.TryBuildLogEventPayload(option, resolvePropertiesJson: true, out var paramData, out var validationError))
+        {
+            InvokeTapDBFailure(validationError, option.fail, option.complete);
+            return;
+        }
+        var envelope = new JsonData();
+        envelope.SetJsonType(JsonType.Object);
+        envelope["type"] = "LogEvent";
+        envelope["param"] = paramData;
+        NetworkServerModule.Instance.SendMessage(envelope.ToJson(), (clientId, response) =>
         {
             Debug.Log($"[测试] 收到LogEvent回复: {(response != null ? response.ToJson() : "null")}");
             DispatchTapDBResponse("logEvent", response, option.success, option.fail, option.complete);
@@ -1193,13 +1200,35 @@ public partial class TapDebugBridge
         {
             return;
         }
-        var serializableParam = TapSDKApiUtil.CreateSerializableObject(option);
-        string messageData = JsonMapper.ToJson(new { type = "LogPurchasedEvent", param = serializableParam });
-        NetworkServerModule.Instance.SendMessage(messageData, (clientId, response) =>
+        if (!TapDBPayloadBuilder.TryBuildPurchasedEventPayload(option, resolvePropertiesJson: true, out var paramData, out var validationError))
+        {
+            InvokeTapDBFailure(validationError, option.fail, option.complete);
+            return;
+        }
+        var envelope = new JsonData();
+        envelope.SetJsonType(JsonType.Object);
+        envelope["type"] = "LogPurchasedEvent";
+        envelope["param"] = paramData;
+        NetworkServerModule.Instance.SendMessage(envelope.ToJson(), (clientId, response) =>
         {
             Debug.Log($"[测试] 收到LogPurchasedEvent回复: {(response != null ? response.ToJson() : "null")}");
             DispatchTapDBResponse("logPurchasedEvent", response, option.success, option.fail, option.complete);
         });
+    }
+
+    private static void InvokeTapDBFailure(
+        TapDBResult result,
+        Action<TapDBResult> onFail,
+        Action<TapDBResult> onComplete)
+    {
+        try
+        {
+            onFail?.Invoke(result);
+        }
+        finally
+        {
+            onComplete?.Invoke(result);
+        }
     }
 
     private static void DispatchTapDBResponse(
