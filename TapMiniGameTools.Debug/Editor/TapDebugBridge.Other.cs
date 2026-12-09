@@ -1179,19 +1179,8 @@ public partial class TapDebugBridge
         string messageData = JsonMapper.ToJson(new { type = "LogEvent", param = serializableParam });
         NetworkServerModule.Instance.SendMessage(messageData, (clientId, response) =>
         {
-            Debug.Log($"[测试] 收到LogEvent回复: {response.ToJson()}");
-            switch (response.status)
-            {
-                case "success":
-                    option.success?.Invoke(response.GetResult<TapDBResult>());
-                    break;
-                case "fail":
-                    option.fail?.Invoke(response.GetResult<TapDBResult>());
-                    break;
-                case "complete":
-                    option.complete?.Invoke(response.GetResult<TapDBResult>());
-                    break;
-            }
+            Debug.Log($"[测试] 收到LogEvent回复: {(response != null ? response.ToJson() : "null")}");
+            DispatchTapDBResponse("logEvent", response, option.success, option.fail, option.complete);
         });
     }
 
@@ -1208,20 +1197,84 @@ public partial class TapDebugBridge
         string messageData = JsonMapper.ToJson(new { type = "LogPurchasedEvent", param = serializableParam });
         NetworkServerModule.Instance.SendMessage(messageData, (clientId, response) =>
         {
-            Debug.Log($"[测试] 收到LogPurchasedEvent回复: {response.ToJson()}");
-            switch (response.status)
-            {
-                case "success":
-                    option.success?.Invoke(response.GetResult<TapDBResult>());
-                    break;
-                case "fail":
-                    option.fail?.Invoke(response.GetResult<TapDBResult>());
-                    break;
-                case "complete":
-                    option.complete?.Invoke(response.GetResult<TapDBResult>());
-                    break;
-            }
+            Debug.Log($"[测试] 收到LogPurchasedEvent回复: {(response != null ? response.ToJson() : "null")}");
+            DispatchTapDBResponse("logPurchasedEvent", response, option.success, option.fail, option.complete);
         });
+    }
+
+    private static void DispatchTapDBResponse(
+        string methodName,
+        ResponseData response,
+        Action<TapDBResult> onSuccess,
+        Action<TapDBResult> onFail,
+        Action<TapDBResult> onComplete)
+    {
+        if (response == null)
+        {
+            var fallback = new TapDBResult
+            {
+                errno = 1001,
+                errMsg = $"tap.{methodName}:fail empty debug response"
+            };
+            try
+            {
+                onFail?.Invoke(fallback);
+            }
+            finally
+            {
+                onComplete?.Invoke(fallback);
+            }
+            return;
+        }
+
+        switch (response.status)
+        {
+            case "success":
+                onSuccess?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
+                {
+                    errno = 0,
+                    errMsg = $"tap.{methodName}:ok"
+                });
+                break;
+            case "fail":
+                onFail?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
+                {
+                    errno = 1001,
+                    errMsg = $"tap.{methodName}:fail"
+                });
+                break;
+            case "complete":
+                onComplete?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
+                {
+                    errno = 0,
+                    errMsg = $"tap.{methodName}:ok"
+                });
+                break;
+            case "error":
+            case "queue_timeout":
+            {
+                var parsed = response.GetResult<TapDBResult>();
+                string detail = parsed != null && !string.IsNullOrEmpty(parsed.errMsg)
+                    ? parsed.errMsg
+                    : response.status;
+                var errorResult = new TapDBResult
+                {
+                    errno = parsed != null && parsed.errno != 0 ? parsed.errno : 1001,
+                    errMsg = detail.StartsWith("tap.", StringComparison.Ordinal)
+                        ? detail
+                        : $"tap.{methodName}:fail {detail}"
+                };
+                try
+                {
+                    onFail?.Invoke(errorResult);
+                }
+                finally
+                {
+                    onComplete?.Invoke(errorResult);
+                }
+                break;
+            }
+        }
     }
 
     /// <summary>
