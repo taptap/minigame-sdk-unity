@@ -72,6 +72,22 @@ namespace TapTapMiniGame
         {
             TapDebugBridge.Tap_LoadPlayerCenteredScores(option);
         }
+
+        /// <summary>
+        /// TapDB 自定义事件上报（对应运行时 tap.logEvent）。
+        /// </summary>
+        public static void LogEvent(LogEventOption option)
+        {
+            TapDebugBridge.LogEvent(option);
+        }
+
+        /// <summary>
+        /// TapDB 付费/充值事件上报（对应运行时 tap.logPurchasedEvent）。
+        /// </summary>
+        public static void LogPurchasedEvent(LogPurchasedEventOption option)
+        {
+            TapDebugBridge.LogPurchasedEvent(option);
+        }
     }
     #region 成就
     public class TapAchievement {

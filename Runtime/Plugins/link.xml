@@ -3,5 +3,8 @@
   <assembly fullname="minihost-plugin.taptap.runtime" preserve="all"/>
   <assembly fullname="minihost-plugin.taptap.editor" preserve="all"/>
   <assembly fullname="minihost-plugin.wxadaptor.runtime" preserve="all"/>
-    <assembly fullname="TapExtManagerHandler" preserve="all"/>
+  <assembly fullname="TapExtManagerHandler" preserve="all"/>
+  <assembly fullname="taptap.runtime">
+    <type fullname="TapTapMiniGame.TapDBBridgeHandler" preserve="all"/>
+  </assembly>
 </linker>

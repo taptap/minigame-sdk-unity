@@ -77,6 +77,22 @@ namespace TapTapMiniGame
         {
             TapExtManagerHandler.Instance.RequestPaymentGameItem(option);
         }
+
+        /// <summary>
+        /// TapDB 自定义事件上报（对应运行时 tap.logEvent）。
+        /// </summary>
+        public static void LogEvent(LogEventOption option)
+        {
+            TapDBBridgeHandler.Instance.LogEvent(option);
+        }
+
+        /// <summary>
+        /// TapDB 付费/充值事件上报（对应运行时 tap.logPurchasedEvent）。
+        /// </summary>
+        public static void LogPurchasedEvent(LogPurchasedEventOption option)
+        {
+            TapDBBridgeHandler.Instance.LogPurchasedEvent(option);
+        }
     }
 
     public class TapAchievement {
