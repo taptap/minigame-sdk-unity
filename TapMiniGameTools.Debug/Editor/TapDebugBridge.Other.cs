@@ -1167,6 +1167,152 @@ public partial class TapDebugBridge
     }
 
     /// <summary>
+    /// TapDB 自定义事件上报桥接
+    /// </summary>
+    public static void LogEvent(LogEventOption option)
+    {
+        if (option == null)
+        {
+            return;
+        }
+        if (!TapDBPayloadBuilder.TryBuildLogEventPayload(option, resolvePropertiesJson: true, out var paramData, out var validationError))
+        {
+            InvokeTapDBFailure(validationError, option.fail, option.complete);
+            return;
+        }
+        var envelope = new JsonData();
+        envelope.SetJsonType(JsonType.Object);
+        envelope["type"] = "LogEvent";
+        envelope["param"] = paramData;
+        NetworkServerModule.Instance.SendMessage(envelope.ToJson(), (clientId, response) =>
+        {
+            Debug.Log($"[测试] 收到LogEvent回复: {(response != null ? response.ToJson() : "null")}");
+            DispatchTapDBResponse("logEvent", response, option.success, option.fail, option.complete);
+        });
+    }
+
+    /// <summary>
+    /// TapDB 付费/充值事件上报桥接
+    /// </summary>
+    public static void LogPurchasedEvent(LogPurchasedEventOption option)
+    {
+        if (option == null)
+        {
+            return;
+        }
+        if (!TapDBPayloadBuilder.TryBuildPurchasedEventPayload(option, resolvePropertiesJson: true, out var paramData, out var validationError))
+        {
+            InvokeTapDBFailure(validationError, option.fail, option.complete);
+            return;
+        }
+        var envelope = new JsonData();
+        envelope.SetJsonType(JsonType.Object);
+        envelope["type"] = "LogPurchasedEvent";
+        envelope["param"] = paramData;
+        NetworkServerModule.Instance.SendMessage(envelope.ToJson(), (clientId, response) =>
+        {
+            Debug.Log($"[测试] 收到LogPurchasedEvent回复: {(response != null ? response.ToJson() : "null")}");
+            DispatchTapDBResponse("logPurchasedEvent", response, option.success, option.fail, option.complete);
+        });
+    }
+
+    private static void InvokeTapDBFailure(
+        TapDBResult result,
+        Action<TapDBResult> onFail,
+        Action<TapDBResult> onComplete)
+    {
+        try
+        {
+            onFail?.Invoke(result);
+        }
+        finally
+        {
+            onComplete?.Invoke(result);
+        }
+    }
+
+    private static void DispatchTapDBResponse(
+        string methodName,
+        ResponseData response,
+        Action<TapDBResult> onSuccess,
+        Action<TapDBResult> onFail,
+        Action<TapDBResult> onComplete)
+    {
+        if (response == null)
+        {
+            var fallback = new TapDBResult
+            {
+                errno = 1001,
+                errMsg = $"tap.{methodName}:fail empty debug response"
+            };
+            try
+            {
+                onFail?.Invoke(fallback);
+            }
+            finally
+            {
+                onComplete?.Invoke(fallback);
+            }
+            return;
+        }
+
+        switch (response.status)
+        {
+            case "success":
+                onSuccess?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
+                {
+                    errno = 0,
+                    errMsg = $"tap.{methodName}:ok"
+                });
+                break;
+            case "fail":
+            {
+                var parsed = response.GetResult<TapDBResult>();
+                var failResult = new TapDBResult
+                {
+                    errno = parsed != null && parsed.errno != 0 ? parsed.errno : 1001,
+                    errMsg = parsed != null && !string.IsNullOrEmpty(parsed.errMsg)
+                        ? parsed.errMsg
+                        : $"tap.{methodName}:fail"
+                };
+                onFail?.Invoke(failResult);
+                break;
+            }
+            case "complete":
+                onComplete?.Invoke(response.GetResult<TapDBResult>() ?? new TapDBResult
+                {
+                    errno = 0,
+                    errMsg = $"tap.{methodName}:ok"
+                });
+                break;
+            case "error":
+            case "queue_timeout":
+            {
+                var parsed = response.GetResult<TapDBResult>();
+                string detail = parsed != null && !string.IsNullOrEmpty(parsed.errMsg)
+                    ? parsed.errMsg
+                    : response.status;
+                var errorResult = new TapDBResult
+                {
+                    errno = parsed != null && parsed.errno != 0 ? parsed.errno : 1001,
+                    errMsg = detail.StartsWith("tap.", StringComparison.Ordinal)
+                        ? detail
+                        : $"tap.{methodName}:fail {detail}"
+                };
+                try
+                {
+                    onFail?.Invoke(errorResult);
+                }
+                finally
+                {
+                    onComplete?.Invoke(errorResult);
+                }
+                break;
+            }
+        }
+    }
+
+    /// <summary>
     /// 报告监控桥接
     /// </summary>
     public static void ReportMonitor(string name, double value)

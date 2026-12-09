@@ -7,6 +7,13 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [2.0.22] - 2026-12-09
+### Added
+1. 新增 TapDB 数据上报接口 `Tap.LogEvent` 与 `Tap.LogPurchasedEvent`（对接运行时 `tap.logEvent` / `tap.logPurchasedEvent`，需客户端小游戏基础库版本 `>= 2.16.32`）
+
+### Changed
+1. `Tap.ReportEvent` / `WX.ReportEvent` 在 TapTap 小游戏运行时（存在 `tap.logEvent` / `tj.logEvent`）自动转发至 TapDB 自定义事件上报；从微信迁移的小游戏如保留原有 `ReportEvent` 调用也会一并上报至 TapDB（未在 TapDB 后台登记的事件不展示但会产生上报请求）
+
 ## [2.0.21] - 2026-09-23
 ### Fixed
 1. 修复 release 环境下开启 wasm 分包的游戏启动报 `TypeError: undefined is not an object (evaluating 'e.downloadWasm')`，同步更新 UnityPlugin 运行时产物（bundle hash 22a58d65）

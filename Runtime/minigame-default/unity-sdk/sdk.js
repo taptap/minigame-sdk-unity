@@ -3292,7 +3292,21 @@ export default {
         tj.removeStorageSync(key);
     },
     TJ_ReportEvent(eventId, data) {
-        tj.reportEvent(eventId, formatJsonStr(data));
+        const parsed = formatJsonStr(data);
+        const host = (typeof tap !== 'undefined' && tap && typeof tap.logEvent === 'function')
+            ? tap
+            : (typeof tj !== 'undefined' && tj && typeof tj.logEvent === 'function' ? tj : null);
+        if (host) {
+            const properties = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+            host.logEvent({
+                name: eventId,
+                properties,
+            });
+            return;
+        }
+        if (typeof tj !== 'undefined' && tj && typeof tj.reportEvent === 'function') {
+            tj.reportEvent(eventId, parsed);
+        }
     },
     TJ_ReportMonitor(name, value) {
         tj.reportMonitor(name, value);

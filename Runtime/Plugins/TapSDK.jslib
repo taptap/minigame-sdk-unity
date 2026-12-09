@@ -211,6 +211,118 @@ const TapPaymentLibrary = {
     }
 };
 mergeInto(LibraryManager.library, TapPaymentLibrary);
+var TapDBLibrary = {
+    $TapDBHelper: {
+        toStr: function (ptr) {
+            if (typeof UTF8ToString !== "undefined") {
+                return UTF8ToString(ptr);
+            }
+            return Pointer_stringify(ptr);
+        },
+        parseJsonObject: function (raw) {
+            var parsed = JSON.parse(raw) || {};
+            Object.keys(parsed).forEach(function (key) {
+                if (parsed[key] === null) {
+                    delete parsed[key];
+                }
+            });
+            return parsed;
+        },
+        sendCallback: function (callbackId, type, res) {
+            if (!callbackId) {
+                return;
+            }
+            SendMessage("TapDBBridgeHandler", "HandleJSCallback", JSON.stringify({
+                callbackId: callbackId,
+                type: type,
+                res: JSON.stringify(res || {})
+            }));
+        },
+        invoke: function (methodName, strPtr, callbackIdPtr) {
+            var callbackIdStr = TapDBHelper.toStr(callbackIdPtr);
+            var completed = false;
+            var lastResult = null;
+            var normalizeResult = function (raw, defaultErrno, defaultMsg) {
+                var source = raw && typeof raw === "object" ? raw : {};
+                var errno = typeof source.errno === "number" && isFinite(source.errno)
+                    ? source.errno
+                    : defaultErrno;
+                var errMsg = typeof source.errMsg === "string" && source.errMsg.length > 0
+                    ? source.errMsg
+                    : defaultMsg;
+                return { errno: errno, errMsg: errMsg };
+            };
+            var finishFailure = function (errno, errMsg) {
+                if (completed) {
+                    return;
+                }
+                completed = true;
+                var result = { errno: errno, errMsg: errMsg };
+                TapDBHelper.sendCallback(callbackIdStr, "fail", result);
+                TapDBHelper.sendCallback(callbackIdStr, "complete", result);
+            };
+            try {
+                var args = TapDBHelper.parseJsonObject(TapDBHelper.toStr(strPtr));
+                if (typeof args.propertiesJson === "string") {
+                    var rawProps = args.propertiesJson.trim();
+                    delete args.propertiesJson;
+                    if (rawProps.length > 0 && args.properties === undefined) {
+                        var parsedProps;
+                        try {
+                            parsedProps = JSON.parse(rawProps);
+                        } catch (_) {
+                            finishFailure(1003, "tap." + methodName + ":fail invalid arguments");
+                            return;
+                        }
+                        if (!parsedProps || typeof parsedProps !== "object" || Array.isArray(parsedProps)) {
+                            finishFailure(1003, "tap." + methodName + ":fail invalid arguments");
+                            return;
+                        }
+                        args.properties = parsedProps;
+                    }
+                }
+                var host = (typeof tap !== "undefined" && tap && typeof tap[methodName] === "function")
+                    ? tap
+                    : ((typeof tj !== "undefined" && tj && typeof tj[methodName] === "function") ? tj : null);
+                if (!host) {
+                    finishFailure(1001, "tap." + methodName + ":fail native bridge unavailable");
+                    return;
+                }
+                host[methodName](Object.assign(args || {}, {
+                    success: function (res) {
+                        lastResult = normalizeResult(res, 0, "tap." + methodName + ":ok");
+                        TapDBHelper.sendCallback(callbackIdStr, "success", lastResult);
+                    },
+                    fail: function (res) {
+                        lastResult = normalizeResult(res, 1001, "tap." + methodName + ":fail");
+                        TapDBHelper.sendCallback(callbackIdStr, "fail", lastResult);
+                    },
+                    complete: function (res) {
+                        if (completed) {
+                            return;
+                        }
+                        completed = true;
+                        var finalRes = (res && typeof res === "object")
+                            ? normalizeResult(res, lastResult ? lastResult.errno : 0, lastResult ? lastResult.errMsg : ("tap." + methodName + ":ok"))
+                            : (lastResult || { errno: 0, errMsg: "tap." + methodName + ":ok" });
+                        TapDBHelper.sendCallback(callbackIdStr, "complete", finalRes);
+                    }
+                }));
+            } catch (error) {
+                var message = error && error.message ? error.message : "unknown error";
+                finishFailure(1001, "tap." + methodName + ":fail " + message);
+            }
+        }
+    },
+    Tap_LogEvent: function (str, callbackId) {
+        TapDBHelper.invoke("logEvent", str, callbackId);
+    },
+    Tap_LogPurchasedEvent: function (str, callbackId) {
+        TapDBHelper.invoke("logPurchasedEvent", str, callbackId);
+    }
+};
+autoAddDeps(TapDBLibrary, "$TapDBHelper");
+mergeInto(LibraryManager.library, TapDBLibrary);
 const TapCloudSaveLibrary = {
     Tap_CreateCloudSaveManager:function() {
         window._tapCloudSaveManager = tap.getCloudSaveManager();
