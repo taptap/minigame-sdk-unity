@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+1. 新增 Layer 1 自动化自测与 CI 检查（`.github/workflows/ci-checks.yml`）：校验 UPM 包与 `.meta`/GUID/JSON 完整性，并在 `Tests~/PureCSharp/` 下对 `TapTapConvertPostProcessLogic` 执行 `netstandard2.0`（C# 7.3）兼容编译与 xUnit 回归测试（覆盖 `isWasmSplitSupport` 符号文件场景及双压缩包 `game.json` 输出）；补充 `Tests~/README.md` 三层回归指南
+
 ### Fixed
 1. 修复取消调试编译选项未生成 `webgl.wasm.symbols.unityweb` 时，`TapTapConvertCore.PostProcess` 仍向 `game.json` 写入 `isWasmSplitSupport: true` 导致上传解析失败的问题（符号文件缺失或为空时自动回落为 `false` 并输出告警）
 
