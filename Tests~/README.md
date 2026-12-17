@@ -25,7 +25,7 @@
    ```bash
    dotnet test Tests~/PureCSharp/Tests/TapTapMiniGame.PureCSharp.Tests.csproj --configuration Release --verbosity normal
    ```
-   - `TapTapMiniGame.PureLogic.csproj` 以 `netstandard2.0` + `LangVersion 7.3` 直接链接生产源码（如 `Editor/Scripts/TapTapConvertPostProcessLogic.cs`）并引用仓库内 `Runtime/Plugins/LitJson.dll`，在免 Unity 环境下同时验证 **Unity 2019.4 / 团结引擎语法兼容性** 与 **真实业务分支**。
+   - `TapTapMiniGame.PureLogic.csproj` 以 `netstandard2.0` + `LangVersion 7.3` 直接链接生产源码（如 `Editor/Scripts/TapTapConvertPostProcessLogic.cs`），并在无 Unity 环境下使用标准 NuGet `LitJson`（与 Unity 侧 `Runtime/Plugins/LitJson.dll` API 对齐、但不含 `UnityEngine` 类型绑定），同步验证 **Unity 2019.4 / 团结引擎语法兼容性** 与 **真实业务分支**。
    - 后续新增可脱离 Unity API 的导出/序列化/校验逻辑时，优先抽入纯 C# 辅助类并在 `Tests~/PureCSharp/` 补充回归测试。
 
 ### Layer 2：Unity / 团结引擎编译与导出回归（发版前必做）

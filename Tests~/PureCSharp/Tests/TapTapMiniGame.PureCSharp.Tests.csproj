@@ -17,11 +17,4 @@
   <ItemGroup>
     <ProjectReference Include="../PureLogic/TapTapMiniGame.PureLogic.csproj" />
   </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="LitJson">
-      <HintPath>../../../Runtime/Plugins/LitJson.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-  </ItemGroup>
 </Project>

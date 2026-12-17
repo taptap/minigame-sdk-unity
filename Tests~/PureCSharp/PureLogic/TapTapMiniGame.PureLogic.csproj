@@ -15,9 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="LitJson">
-      <HintPath>../../../Runtime/Plugins/LitJson.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
+    <PackageReference Include="LitJson" Version="0.19.0" />
   </ItemGroup>
 </Project>
