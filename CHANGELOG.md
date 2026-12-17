@@ -7,6 +7,10 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+1. 修复取消调试编译选项未生成 `webgl.wasm.symbols.unityweb` 时，`TapTapConvertCore.PostProcess` 仍向 `game.json` 写入 `isWasmSplitSupport: true` 导致上传解析失败的问题（符号文件缺失或为空时自动回落为 `false` 并输出告警）
+
 ## [2.0.22] - 2026-12-09
 ### Added
 1. 新增 TapDB 数据上报接口 `Tap.LogEvent` 与 `Tap.LogPurchasedEvent`（对接运行时 `tap.logEvent` / `tap.logPurchasedEvent`，需客户端小游戏基础库版本 `>= 2.16.32`）
