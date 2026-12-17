@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TapTapMiniGame.PureCSharp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../Editor/Scripts/TapTapConvertPostProcessLogic.cs" Link="Editor/TapTapConvertPostProcessLogic.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="LitJson">
+      <HintPath>../../../Runtime/Plugins/LitJson.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

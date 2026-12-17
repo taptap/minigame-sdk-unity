@@ -1,7 +1,4 @@
 using System.IO;
-using System.Text;
-using LitJson;
-using JsonWriter = LitJson.JsonWriter;
 using minihost.editor;
 using UnityEditor;
 using UnityEngine;
@@ -10,7 +7,6 @@ namespace TapTapMiniGame
 {
     public class TapTapConvertCore
     {
-        private const string WasmSymbolsFileName = "webgl.wasm.symbols.unityweb";
         private static TJEditorScriptObject config;
         private static bool isSupportWasmSplit = false;
 
@@ -37,55 +33,18 @@ namespace TapTapMiniGame
         public static void PostProcess()
         {
             var miniGameDir = Path.Combine(config.ProjectConf.DST, TJConvertCore.miniGameDir);
-            var filePath = Path.Combine(miniGameDir, "game.json");
-            var symbolPath = Path.Combine(miniGameDir, WasmSymbolsFileName);
-
-            string content = File.ReadAllText(filePath, Encoding.UTF8);
-            JsonData gameJson = JsonMapper.ToObject(content);
-
             var packageInfo = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(TapTapConvertCore).Assembly);
-            gameJson["convertToolVersion"] = packageInfo.version;
-
-            bool actualWasmSplitSupport = ResolveWasmSplitSupport(isSupportWasmSplit, symbolPath);
-            if (isSupportWasmSplit && !actualWasmSplitSupport)
-            {
-                Debug.LogWarning(
-                    $"[TapTapMiniGame] 未找到有效符号文件 {symbolPath}，已将 isWasmSplitSupport 置为 false。" +
-                    "如需使用 WASM 代码分包，请确认开启调试符号输出后重新导出。");
-            }
-
-            gameJson["isWasmSplitSupport"] = actualWasmSplitSupport;
-            WriteJsonToFile(filePath, gameJson);
-            ZipGame("game_wasm_split.zip");
-
-            // ignore webgl.wasm.symbols.unityweb and udpate isWasmSplitSupport
-            gameJson["isWasmSplitSupport"] = false;
-            WriteJsonToFile(filePath, gameJson);
-            ZipGame("game.zip", WasmSymbolsFileName);
+            TapTapConvertPostProcessLogic.Run(
+                miniGameDir,
+                packageInfo != null ? packageInfo.version : string.Empty,
+                isSupportWasmSplit,
+                ZipGame,
+                message => Debug.LogWarning(message));
         }
 
         internal static bool ResolveWasmSplitSupport(bool requestedWasmSplitSupport, string symbolPath)
         {
-            if (!requestedWasmSplitSupport || string.IsNullOrEmpty(symbolPath))
-            {
-                return false;
-            }
-
-            if (!File.Exists(symbolPath))
-            {
-                return false;
-            }
-
-            return new FileInfo(symbolPath).Length > 0;
-        }
-
-        private static void WriteJsonToFile(string filePath, JsonData gameJson)
-        {
-            JsonWriter writer = new JsonWriter();
-            writer.IndentValue = 2;
-            writer.PrettyPrint = true;
-            gameJson.ToJson(writer);
-            File.WriteAllText(filePath, writer.TextWriter.ToString());
+            return TapTapConvertPostProcessLogic.ResolveWasmSplitSupport(requestedWasmSplitSupport, symbolPath);
         }
 
         static void ZipGame(string fileName, string ignoreFile = "")
