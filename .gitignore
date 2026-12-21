@@ -1,1 +1,3 @@
 *.map
+Tests~/PureCSharp/*/bin/
+Tests~/PureCSharp/*/obj/
